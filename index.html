@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frostwatch - Cold-chain temperature monitoring</title>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root{
+  --blue:#3d5afe;
+  --blue-press:#2e45d8;
+  --blue-50:#eef1ff;
+  --blue-100:#e3e8ff;
+  --ink:#161a2e;
+  --slate:#586079;
+  --slate-soft:#7c849b;
+  --bg:#ffffff;
+  --bg-soft:#f6f7fc;
+  --line:#e8eaf3;
+  --ok:#15a34a;
+  --ok-bg:#e8f7ee;
+  --warn:#e8633a;
+  --warn-bg:#fdeee8;
+  --r-btn:10px;
+  --r-card:18px;
+  --r-input:10px;
+  --shadow:0 18px 50px -24px rgba(33,42,90,.28);
+  --shadow-soft:0 10px 30px -18px rgba(33,42,90,.22);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  line-height:1.5;
+}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:.95rem;
+  border-radius:var(--r-btn);padding:13px 22px;cursor:pointer;border:1.5px solid transparent;
+  transition:transform .15s ease, background .15s ease, box-shadow .15s ease;white-space:nowrap}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 10px 24px -12px rgba(61,90,254,.7)}
+.btn-primary:hover{background:var(--blue-press);transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0) scale(.99)}
+.btn-ghost{background:#fff;color:var(--blue);border-color:#d6ddff}
+.btn-ghost:hover{background:var(--blue-50);transform:translateY(-1px)}
+.btn-lg{padding:15px 28px;font-size:1rem}
+
+/* nav */
+header.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);
+  backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--line)}
+.nav-in{height:70px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.18rem;letter-spacing:-.02em}
+.brand .mark{width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;
+  display:grid;place-items:center;font-size:1.15rem;box-shadow:0 8px 18px -8px rgba(61,90,254,.8)}
+.nav-links{display:flex;gap:30px;font-weight:600;font-size:.95rem;color:var(--slate)}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{display:flex;gap:12px;align-items:center}
+.nav-toggle{display:none}
+
+/* hero */
+.hero{background:linear-gradient(180deg,#eef1ff 0%, #f6f7fc 60%, #fff 100%);
+  padding:84px 0 96px;position:relative;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1.04fr .96fr;gap:56px;align-items:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--blue);background:#fff;
+  border:1px solid var(--blue-100);padding:7px 14px;border-radius:999px;margin-bottom:22px}
+.hero h1{font-size:clamp(2.5rem,4.6vw,4rem);line-height:1.04;font-weight:800;letter-spacing:-.025em}
+.hero h1 .hl{color:var(--blue)}
+.hero p.sub{margin-top:22px;font-size:1.18rem;color:var(--slate);max-width:34ch;line-height:1.55}
+.hero-cta{margin-top:34px;display:flex;gap:14px;flex-wrap:wrap}
+
+/* hero dashboard component (real mini UI, not a screenshot) */
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r-card);
+  box-shadow:var(--shadow);overflow:hidden}
+.panel-top{display:flex;align-items:center;justify-content:space-between;
+  padding:18px 20px;border-bottom:1px solid var(--line)}
+.panel-top .t{display:flex;align-items:center;gap:10px;font-weight:700}
+.panel-top .t i{color:var(--blue)}
+.summary{display:flex;gap:8px;font-size:.78rem;font-weight:700}
+.chip{padding:5px 10px;border-radius:999px}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.unit{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid #f1f2f8}
+.unit:last-child{border-bottom:0}
+.unit .who{display:flex;align-items:center;gap:12px}
+.unit .ic{width:38px;height:38px;border-radius:10px;background:var(--blue-50);color:var(--blue);
+  display:grid;place-items:center;font-size:1.1rem}
+.unit .name{font-weight:700;font-size:.95rem}
+.unit .loc{font-size:.8rem;color:var(--slate-soft)}
+.unit .read{display:flex;align-items:center;gap:14px}
+.unit .temp{font-weight:700;font-size:1.05rem}
+.unit .temp.warm{color:var(--warn)}
+.status{font-size:.74rem;font-weight:700;padding:5px 10px;border-radius:999px;min-width:74px;text-align:center}
+.status.normal{background:var(--ok-bg);color:var(--ok)}
+.status.alert{background:var(--warn-bg);color:var(--warn)}
+.pulse{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.panel-foot{padding:13px 20px;display:flex;align-items:center;gap:9px;font-size:.82rem;
+  color:var(--slate);background:var(--bg-soft)}
+.panel-foot i{color:var(--warn)}
+
+/* generic section */
+section{padding:96px 0}
+.center{text-align:center}
+.kicker-h{font-size:clamp(1.9rem,3vw,2.6rem);font-weight:800;letter-spacing:-.02em;line-height:1.12}
+.lead{color:var(--slate);font-size:1.12rem;max-width:60ch;margin:18px auto 0;line-height:1.6}
+
+/* stakes band */
+.stakes{background:var(--ink);color:#fff;padding:64px 0}
+.stakes .wrap{display:flex;align-items:center;gap:30px;justify-content:center;flex-wrap:wrap;text-align:center}
+.stakes .big{font-size:clamp(1.5rem,2.6vw,2.1rem);font-weight:700;letter-spacing:-.02em;max-width:24ch;line-height:1.25}
+.stakes .big b{color:#9db0ff}
+
+/* how it works */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:60px}
+.step .ic{width:62px;height:62px;border-radius:16px;background:var(--blue-50);color:var(--blue);
+  display:grid;place-items:center;font-size:1.7rem;margin-bottom:20px}
+.step h3{font-size:1.15rem;font-weight:700;margin-bottom:9px}
+.step p{color:var(--slate);font-size:.97rem;line-height:1.55}
+.step .num{font-family:'JetBrains Mono';font-size:.8rem;color:var(--blue);font-weight:700;margin-bottom:14px;display:block}
+
+/* who it's for - bento */
+.bento{display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:auto auto;gap:22px;margin-top:54px}
+.tile{border-radius:var(--r-card);padding:34px;border:1px solid var(--line);position:relative;overflow:hidden}
+.tile .ic{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;margin-bottom:20px}
+.tile h3{font-size:1.3rem;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+.tile p{color:var(--slate);line-height:1.55;max-width:46ch}
+.tile.feature{grid-row:span 2;background:linear-gradient(165deg,#3d5afe,#5b72ff);color:#fff;border:none}
+.tile.feature .ic{background:rgba(255,255,255,.16);color:#fff}
+.tile.feature p{color:rgba(255,255,255,.9)}
+.tile.feature .list{margin-top:22px;display:flex;flex-direction:column;gap:12px}
+.tile.feature .list span{display:flex;align-items:center;gap:10px;font-weight:600}
+.tile.feature .list i{color:#fff}
+.tile.a{background:#fff}.tile.a .ic{background:var(--blue-50);color:var(--blue)}
+.tile.b{background:var(--bg-soft)}.tile.b .ic{background:#fff;color:var(--blue)}
+
+/* zigzag features */
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.feat + .feat{margin-top:96px}
+.feat.flip .copy{order:2}
+.feat .copy h3{font-size:clamp(1.5rem,2.4vw,2rem);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.feat .copy p{color:var(--slate);font-size:1.08rem;margin-top:16px;line-height:1.6;max-width:48ch}
+.feat .copy ul{margin-top:22px;display:flex;flex-direction:column;gap:13px}
+.feat .copy li{display:flex;align-items:flex-start;gap:11px;font-weight:600;color:var(--ink)}
+.feat .copy li i{color:var(--blue);font-size:1.2rem;margin-top:1px}
+
+/* phone alert mock (real component) */
+.viz{background:linear-gradient(170deg,#eef1ff,#f6f7fc);border:1px solid var(--line);
+  border-radius:24px;padding:40px;display:grid;place-items:center;min-height:330px}
+.notif{width:100%;max-width:360px;background:#fff;border-radius:16px;box-shadow:var(--shadow);
+  padding:18px;display:flex;gap:14px;align-items:flex-start}
+.notif .ni{width:42px;height:42px;border-radius:12px;background:var(--warn-bg);color:var(--warn);
+  display:grid;place-items:center;font-size:1.3rem;flex-shrink:0}
+.notif .nt{font-size:.78rem;color:var(--slate-soft);font-weight:600}
+.notif h4{font-size:.98rem;margin:3px 0 4px}
+.notif p{font-size:.9rem;color:var(--slate);margin:0}
+.notif + .notif{margin-top:14px}
+.notif.calm .ni{background:var(--ok-bg);color:var(--ok)}
+
+/* log table (real component) */
+.logcard{width:100%;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-soft);overflow:hidden}
+.logcard .lh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-weight:700}
+.logcard .lh .dl{font-size:.8rem;color:var(--blue);font-weight:700;display:flex;align-items:center;gap:6px}
+.logrow{display:grid;grid-template-columns:1fr auto auto;gap:16px;padding:13px 20px;border-bottom:1px solid #f1f2f8;font-size:.9rem;align-items:center}
+.logrow:last-child{border-bottom:0}
+.logrow .lt{color:var(--slate);font-family:'JetBrains Mono';font-size:.82rem}
+.logrow .lv{font-weight:700;font-family:'JetBrains Mono'}
+.logrow .ls{font-size:.72rem;font-weight:700;color:var(--ok);background:var(--ok-bg);padding:4px 9px;border-radius:999px}
+
+/* quote */
+.quote{background:var(--bg-soft);border-radius:var(--r-card)}
+.quote blockquote{font-size:clamp(1.4rem,2.4vw,1.85rem);font-weight:700;letter-spacing:-.01em;
+  line-height:1.35;max-width:24ch;margin:0 auto;text-align:center}
+.quote .who{margin-top:26px;text-align:center;color:var(--slate);font-weight:600}
+.quote .who b{color:var(--ink);display:block;font-weight:700}
+
+/* final cta - signature blue block */
+.cta{background:linear-gradient(160deg,#3d5afe,#4a60ff 55%,#3247d6);color:#fff;text-align:center;border-radius:0}
+.cta h2{font-size:clamp(2rem,3.4vw,2.9rem);font-weight:800;letter-spacing:-.02em;line-height:1.12}
+.cta p{color:rgba(255,255,255,.9);font-size:1.15rem;margin:18px auto 0;max-width:48ch}
+.cta .row{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.cta .btn-primary{background:#fff;color:var(--blue);box-shadow:0 14px 30px -14px rgba(0,0,0,.4)}
+.cta .btn-primary:hover{background:#f1f3ff}
+.cta .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.cta .btn-ghost:hover{background:rgba(255,255,255,.12)}
+.cta .note{margin-top:20px;font-size:.9rem;color:rgba(255,255,255,.75)}
+
+/* footer */
+footer{padding:54px 0;border-top:1px solid var(--line);background:#fff}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+.foot .powered{display:flex;align-items:center;gap:8px;color:var(--slate);font-size:.92rem}
+.foot .powered b{color:var(--ink)}
+.foot .links{display:flex;gap:24px;color:var(--slate);font-weight:600;font-size:.92rem}
+.foot .links a:hover{color:var(--ink)}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1)}
+.reveal.in{opacity:1;transform:none}
+
+/* responsive */
+@media(max-width:900px){
+  .nav-links{display:none}
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .hero p.sub{max-width:none}
+  .steps{grid-template-columns:1fr 1fr;gap:32px}
+  .bento{grid-template-columns:1fr}
+  .tile.feature{grid-row:auto}
+  .feat{grid-template-columns:1fr;gap:34px}
+  .feat.flip .copy{order:0}
+}
+@media(max-width:560px){
+  section{padding:68px 0}
+  .hero{padding:54px 0 64px}
+  .steps{grid-template-columns:1fr}
+  .nav-cta .btn-ghost{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .reveal{opacity:1;transform:none;transition:none}
+  .pulse{animation:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <div class="brand"><span class="mark"><i class="ph-bold ph-snowflake"></i></span>Frostwatch</div>
+    <nav class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#who">Who it's for</a>
+      <a href="#features">Features</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#cta" class="btn btn-ghost">Book a demo</a>
+      <a href="#cta" class="btn btn-primary">Start free trial</a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="reveal">
+      <span class="eyebrow"><i class="ph-bold ph-thermometer-simple"></i> Cold-chain monitoring</span>
+      <h1>Catch a warm fridge <span class="hl">before it costs you.</span></h1>
+      <p class="sub">Wireless sensors in every fridge and freezer. Instant alerts when one drifts, and an audit-ready log for every inspection.</p>
+      <div class="hero-cta">
+        <a href="#cta" class="btn btn-primary btn-lg">Start free trial</a>
+        <a href="#cta" class="btn btn-ghost btn-lg">Book a demo</a>
+      </div>
+    </div>
+
+    <!-- real mini dashboard component -->
+    <div class="reveal panel" aria-label="Live monitoring preview">
+      <div class="panel-top">
+        <div class="t"><i class="ph-bold ph-broadcast"></i> Live units</div>
+        <div class="summary"><span class="chip ok">11 normal</span><span class="chip warn">1 alert</span></div>
+      </div>
+      <div class="unit">
+        <div class="who"><div class="ic"><i class="ph ph-fork-knife"></i></div>
+          <div><div class="name">Line cooler</div><div class="loc">Kitchen</div></div></div>
+        <div class="read"><span class="temp mono">3.4&deg;C</span><span class="status normal">Normal</span></div>
+      </div>
+      <div class="unit">
+        <div class="who"><div class="ic"><i class="ph ph-snowflake"></i></div>
+          <div><div class="name">Walk-in freezer</div><div class="loc">Back room</div></div></div>
+        <div class="read"><span class="temp mono">-18.2&deg;C</span><span class="status normal">Normal</span></div>
+      </div>
+      <div class="unit">
+        <div class="who"><div class="ic" style="background:var(--warn-bg);color:var(--warn)"><i class="ph ph-warning"></i></div>
+          <div><div class="name">Prep fridge</div><div class="loc">Station 2</div></div></div>
+        <div class="read"><span class="temp warm mono" id="liveTemp">9.6&deg;C</span><span class="status alert pulse">Drifting</span></div>
+      </div>
+      <div class="panel-foot"><i class="ph-bold ph-bell-ringing"></i> Alert sent to 2 staff &middot; <span id="ago">just now</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- STAKES -->
+<section class="stakes">
+  <div class="wrap">
+    <i class="ph-bold ph-warning-octagon" style="font-size:2.4rem;color:#9db0ff"></i>
+    <div class="big">One overnight failure can spoil <b>thousands in stock</b> and fail you an inspection. Paper logs catch it the next morning. Frostwatch catches it in minutes.</div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="wrap center">
+    <h2 class="kicker-h">Up and running the same afternoon</h2>
+    <p class="lead">No wiring, no IT project, no contract with a building-automation vendor. Cheap sensors and a dashboard your team already knows how to read.</p>
+    <div class="steps" style="text-align:left">
+      <div class="step reveal">
+        <div class="ic"><i class="ph ph-package"></i></div>
+        <span class="num">01</span>
+        <h3>Place the sensors</h3>
+        <p>Drop a battery sensor in each fridge, freezer, or cold room. They pair themselves in seconds.</p>
+      </div>
+      <div class="step reveal">
+        <div class="ic"><i class="ph ph-monitor"></i></div>
+        <span class="num">02</span>
+        <h3>Watch every unit live</h3>
+        <p>Temperatures stream to one dashboard, on the manager's phone and the back office.</p>
+      </div>
+      <div class="step reveal">
+        <div class="ic"><i class="ph ph-bell-ringing"></i></div>
+        <span class="num">03</span>
+        <h3>Get alerted in time</h3>
+        <p>A text and a call the moment a unit drifts out of safe range, so staff act before stock is lost.</p>
+      </div>
+      <div class="step reveal">
+        <div class="ic"><i class="ph ph-clipboard-text"></i></div>
+        <span class="num">04</span>
+        <h3>Pass every inspection</h3>
+        <p>Download a clean temperature log for any date. The paperwork is already done.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHO IT'S FOR -->
+<section id="who" style="background:var(--bg-soft)">
+  <div class="wrap">
+    <div class="center">
+      <h2 class="kicker-h">Built for places where cold is the business</h2>
+      <p class="lead">If a regulator can shut you down over a temperature log, Frostwatch is for you.</p>
+    </div>
+    <div class="bento">
+      <div class="tile feature reveal">
+        <div class="ic"><i class="ph-bold ph-fork-knife"></i></div>
+        <h3>Restaurants &amp; kitchens</h3>
+        <p>Walk-ins, line coolers, and prep fridges, all watched at once. Catch a failure on a Friday night before it becomes a weekend of thrown-out stock.</p>
+        <div class="list">
+          <span><i class="ph-bold ph-check-circle"></i> HACCP-ready logs</span>
+          <span><i class="ph-bold ph-check-circle"></i> Alerts to the on-shift manager</span>
+          <span><i class="ph-bold ph-check-circle"></i> Multi-site rollups for groups</span>
+        </div>
+      </div>
+      <div class="tile a reveal">
+        <div class="ic"><i class="ph-bold ph-first-aid-kit"></i></div>
+        <h3>Pharmacies &amp; clinics</h3>
+        <p>Vaccine and medicine fridges with the tight ranges regulators demand, documented automatically.</p>
+      </div>
+      <div class="tile b reveal">
+        <div class="ic"><i class="ph-bold ph-truck"></i></div>
+        <h3>Grocers &amp; food distributors</h3>
+        <p>Cold rooms and display cases across the floor, with one log that covers every unit.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES (zigzag) -->
+<section id="features">
+  <div class="wrap">
+    <div class="feat">
+      <div class="copy reveal">
+        <h3>Alerts that actually reach a human</h3>
+        <p>A dashboard nobody is looking at saves nothing. Frostwatch escalates: a push, then a text, then a call, until someone acknowledges it.</p>
+        <ul>
+          <li><i class="ph-bold ph-arrow-up-right"></i> Escalates across staff until acknowledged</li>
+          <li><i class="ph-bold ph-arrow-up-right"></i> Quiet alerts for short door-open blips, loud ones for real drift</li>
+          <li><i class="ph-bold ph-arrow-up-right"></i> Works even when the internet drops, the sensor keeps its own record</li>
+        </ul>
+      </div>
+      <div class="viz reveal">
+        <div style="width:100%;max-width:360px">
+          <div class="notif">
+            <div class="ni"><i class="ph-bold ph-warning"></i></div>
+            <div><div class="nt">Frostwatch &middot; 02:14</div>
+              <h4>Prep fridge is at 9.6&deg;C</h4>
+              <p>Above safe range for 6 minutes. Tap to acknowledge.</p></div>
+          </div>
+          <div class="notif calm">
+            <div class="ni"><i class="ph-bold ph-check-circle"></i></div>
+            <div><div class="nt">Frostwatch &middot; 02:21</div>
+              <h4>Back to 4.1&deg;C</h4>
+              <p>Resolved by Dani. Logged automatically.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feat flip">
+      <div class="copy reveal">
+        <h3>The inspection log writes itself</h3>
+        <p>Every reading is stored and timestamped. When an inspector asks for last month, you hand them a clean record in one click instead of a binder of handwritten sheets.</p>
+        <ul>
+          <li><i class="ph-bold ph-arrow-up-right"></i> Exportable log for any date range</li>
+          <li><i class="ph-bold ph-arrow-up-right"></i> Every alert and who resolved it, on the record</li>
+          <li><i class="ph-bold ph-arrow-up-right"></i> One report across all your sites</li>
+        </ul>
+      </div>
+      <div class="viz reveal">
+        <div class="logcard">
+          <div class="lh">Temperature log<span class="dl"><i class="ph-bold ph-download-simple"></i> Export</span></div>
+          <div class="logrow"><span class="lt">Mar 14 &middot; 08:00</span><span class="lv mono">3.2&deg;C</span><span class="ls">In range</span></div>
+          <div class="logrow"><span class="lt">Mar 14 &middot; 12:00</span><span class="lv mono">3.6&deg;C</span><span class="ls">In range</span></div>
+          <div class="logrow"><span class="lt">Mar 14 &middot; 16:00</span><span class="lv mono">4.1&deg;C</span><span class="ls">In range</span></div>
+          <div class="logrow"><span class="lt">Mar 14 &middot; 20:00</span><span class="lv mono">3.4&deg;C</span><span class="ls">In range</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUOTE -->
+<section>
+  <div class="wrap">
+    <div class="quote" style="padding:72px 32px">
+      <!-- example testimonial -->
+      <blockquote>&ldquo;It caught a freezer failing at 2am. The inspection log alone has paid for it.&rdquo;</blockquote>
+      <div class="who"><b>Marta Reyes</b>Owner, Two Rivers Kitchen</div>
+    </div>
+  </div>
+</section>
+
+<!-- FINAL CTA -->
+<section id="cta" class="cta">
+  <div class="wrap">
+    <h2>Stop losing stock to a fridge nobody was watching.</h2>
+    <p>Start with a handful of sensors this week. Pricing scales with the number of units you monitor, nothing else.</p>
+    <div class="row">
+      <a href="#" class="btn btn-primary btn-lg">Start free trial</a>
+      <a href="#" class="btn btn-ghost btn-lg">Book a demo</a>
+    </div>
+    <div class="note">Runs on the open-source Uniot edge platform. No proprietary hardware lock-in.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div class="brand"><span class="mark"><i class="ph-bold ph-snowflake"></i></span>Frostwatch</div>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#who">Who it's for</a>
+      <a href="#features">Features</a>
+      <a href="#cta">Contact</a>
+    </div>
+    <div class="powered"><i class="ph-bold ph-lightning" style="color:var(--blue)"></i> Powered by <b>Uniot</b></div>
+  </div>
+</footer>
+
+<script>
+// reveal on scroll (motivated: sequence content in as the user reaches it)
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els = document.querySelectorAll('.reveal');
+  if(reduce || !('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);} });
+  },{threshold:.16});
+  els.forEach(function(e){io.observe(e)});
+
+  // live temp tick on the alerting unit (motivated: shows real-time monitoring)
+  if(!reduce){
+    var t = document.getElementById('liveTemp');
+    var vals = [9.6,9.8,10.1,9.9,10.3,9.7];
+    var i = 0;
+    setInterval(function(){ i=(i+1)%vals.length; if(t) t.innerHTML = vals[i].toFixed(1)+'&deg;C'; },1600);
+  }
+})();
+</script>
+</body>
+</html>
